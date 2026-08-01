@@ -1529,27 +1529,17 @@ Overloads:
             // Overload #1
             // P1: string short_name
             // Ignores any params after P1
-            if (lua.is_string())
-            {
-                #if defined(__linux__)
-                Output::send<LogLevel::Warning>(
-                    STR("[Lawless] FindFirstOf blocked on Linux to prevent unsafe UObject traversal.\n")
-                );
+           if (lua.is_string())
+{
+    Unreal::UObject* object =
+        Unreal::UObjectGlobals::FindFirstOf(ensure_str(lua.get_string()));
 
-                LuaType::auto_construct_object(lua, nullptr);
+    // Construct a Lua object of type 'UObject'
+    // Auto constructing is nullptr safe
+    LuaType::auto_construct_object(lua, object);
 
-                return 1;
-#else
-                Unreal::UObject* object =
-                    Unreal::UObjectGlobals::FindFirstOf(ensure_str(lua.get_string()));
-
-                // Construct a Lua object of type 'UObject'
-                // Auto constructing is nullptr safe
-                LuaType::auto_construct_object(lua, object);
-
-                return 1;
-#endif
-            }
+    return 1;
+}
             else
             {
                 lua.throw_error(error_overload_not_found);
