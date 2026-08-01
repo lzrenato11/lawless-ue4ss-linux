@@ -3287,11 +3287,17 @@ namespace RC
                 fprintf(stderr, "[UE4SS] Linux: full mode — GUObjectArray has %d elements. Starting mods with UE API support.\n",
                     linux_get_num_elements());
                 TRY([&] { start_cpp_mods(IsInitialStartup::Yes); });
+                fprintf(stderr, "[Lawless] LUA_PROGRAM A: before LuaMod::on_program_start()\n");
                 TRY([&] { LuaMod::on_program_start(); });
+                fprintf(stderr, "[Lawless] LUA_PROGRAM B: after LuaMod::on_program_start()\n");
+                fprintf(stderr, "[Lawless] CPP_PROGRAM A: before fire_program_start_for_cpp_mods()\n");
                 TRY([&] { fire_program_start_for_cpp_mods(); });
+                fprintf(stderr, "[Lawless] CPP_PROGRAM B: after fire_program_start_for_cpp_mods()\n");
 
                 UE4SS_DBG( "[UE4SS] Linux: calling start_lua_mods()...\n");
+                fprintf(stderr, "[Lawless] LUA_START A: before start_lua_mods()\n");
                 start_lua_mods();
+                fprintf(stderr, "[Lawless] LUA_START B: after start_lua_mods()\n");
                 UE4SS_DBG( "[UE4SS] Linux: start_lua_mods() done.\n");
             }
             else
