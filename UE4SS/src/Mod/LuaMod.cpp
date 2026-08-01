@@ -6627,8 +6627,12 @@ Overloads:
 
     auto LuaMod::on_program_start() -> void
     {
+        fprintf(stderr, "[Lawless] LUA_ON_START 1: entry\n");
+        fprintf(stderr, "[Lawless] LUA_ON_START 2: before AddUObjectDeleteListener\n");
         Unreal::UObjectArray::AddUObjectDeleteListener(&LuaType::FLuaObjectDeleteListener::s_lua_object_delete_listener);
+        fprintf(stderr, "[Lawless] LUA_ON_START 3: after AddUObjectDeleteListener\n");
         const Unreal::Hook::FCallbackOptions common_opts {false, false, STR("UE4SS"), STR("LuaModImpl")};
+        fprintf(stderr, "[Lawless] LUA_ON_START LOAD_MAP A: before callback registration group\n");
         Unreal::Hook::RegisterLoadMapPreCallback(
                 [](Unreal::Hook::TCallbackIterationData<bool>& CallbackIterationData, Unreal::UEngine* Engine, Unreal::FWorldContext& WorldContext, Unreal::FURL URL, Unreal::UPendingNetGame* PendingGame, Unreal::FString& Error) {
                     TRY([&] {
@@ -6698,7 +6702,9 @@ Overloads:
                         }
                     });
                 }, common_opts);
+        fprintf(stderr, "[Lawless] LUA_ON_START LOAD_MAP B: after callback registration group\n");
 
+        fprintf(stderr, "[Lawless] LUA_ON_START INIT_GAME_STATE A: before callback registration group\n");
         Unreal::Hook::RegisterInitGameStatePreCallback([]([[maybe_unused]] Unreal::Hook::TCallbackIterationData<void>& CallbackIterationData, [[maybe_unused]] Unreal::AGameModeBase* Context) {
             TRY([&] {
                 for (const auto& callback_data : m_init_game_state_pre_callbacks)
@@ -6732,7 +6738,9 @@ Overloads:
                 }
             });
         }, common_opts);
+        fprintf(stderr, "[Lawless] LUA_ON_START INIT_GAME_STATE B: after callback registration group\n");
 
+        fprintf(stderr, "[Lawless] LUA_ON_START BEGIN_PLAY A: before callback registration group\n");
         Unreal::Hook::RegisterBeginPlayPreCallback([]([[maybe_unused]] Unreal::Hook::TCallbackIterationData<void>& CallbackIterationData, [[maybe_unused]] Unreal::AActor* Context) {
             TRY([&] {
                 for (const auto& callback_data : m_begin_play_pre_callbacks)
@@ -6766,7 +6774,9 @@ Overloads:
                 }
             });
         }, common_opts);
+        fprintf(stderr, "[Lawless] LUA_ON_START BEGIN_PLAY B: after callback registration group\n");
 
+        fprintf(stderr, "[Lawless] LUA_ON_START END_PLAY A: before callback registration group\n");
         Unreal::Hook::RegisterEndPlayPreCallback([]([[maybe_unused]] Unreal::Hook::TCallbackIterationData<void>& CallbackIterationData, [[maybe_unused]] Unreal::AActor* Context, Unreal::EEndPlayReason EndPlayReason) {
             TRY([&] {
                 for (const auto& callback_data : m_end_play_pre_callbacks)
@@ -6804,7 +6814,9 @@ Overloads:
                 }
             });
         }, common_opts);
+        fprintf(stderr, "[Lawless] LUA_ON_START END_PLAY B: after callback registration group\n");
 
+        fprintf(stderr, "[Lawless] LUA_ON_START STATIC_CONSTRUCT_OBJECT A: before hook registration group\n");
         Unreal::Hook::RegisterStaticConstructObjectPostCallback([](const Unreal::FStaticConstructObjectParameters&, Unreal::UObject* constructed_object) {
             return TRY([&] {
                 // IMPORTANT: StaticConstructObject can be called from outside of the game thread (loading threads, etc.)
@@ -6906,7 +6918,9 @@ Overloads:
                 return constructed_object;
             });
         });
+        fprintf(stderr, "[Lawless] LUA_ON_START STATIC_CONSTRUCT_OBJECT B: after hook registration group\n");
 
+        fprintf(stderr, "[Lawless] LUA_ON_START LOCAL_PLAYER_EXEC A: before callback registration group\n");
         Unreal::Hook::RegisterULocalPlayerExecPreCallback([](Unreal::ULocalPlayer* context, Unreal::UWorld* in_world, const Unreal::TCHAR* cmd, Unreal::FOutputDevice& ar)
                                                                   -> Unreal::Hook::ULocalPlayerExecCallbackReturnValue {
             return TRY([&] {
@@ -7018,7 +7032,9 @@ Overloads:
                 return Unreal::Hook::ULocalPlayerExecCallbackReturnValue{};
             });
         });
+        fprintf(stderr, "[Lawless] LUA_ON_START LOCAL_PLAYER_EXEC B: after callback registration group\n");
 
+        fprintf(stderr, "[Lawless] LUA_ON_START CALL_FUNCTION_BY_NAME A: before callback registration group\n");
         Unreal::Hook::RegisterCallFunctionByNameWithArgumentsPreCallback(
                 [](Unreal::UObject* context, const Unreal::TCHAR* str, Unreal::FOutputDevice& ar, Unreal::UObject* executor, bool b_force_call_with_non_exec)
                         -> std::pair<bool, bool> {
@@ -7102,8 +7118,10 @@ Overloads:
                         return return_value;
                     });
                 });
+        fprintf(stderr, "[Lawless] LUA_ON_START CALL_FUNCTION_BY_NAME B: after callback registration group\n");
 
         // Lua from the in-game console.
+        fprintf(stderr, "[Lawless] LUA_ON_START LUA_CONSOLE A: before hook registration group\n");
         Unreal::Hook::RegisterProcessConsoleExecCallback([](Unreal::UObject* context, const Unreal::TCHAR* cmd, Unreal::FOutputDevice& ar, Unreal::UObject* executor) -> bool {
             auto logln = [&ar](const File::StringType& log_message) {
                 Output::send(fmt::format(STR("{}\n"), log_message));
@@ -7192,8 +7210,10 @@ Overloads:
                 return false;
             }
         });
+        fprintf(stderr, "[Lawless] LUA_ON_START LUA_CONSOLE B: after hook registration group\n");
 
         // RegisterProcessConsoleExecPreHook
+        fprintf(stderr, "[Lawless] LUA_ON_START PROCESS_CONSOLE_EXEC A: before callback registration group\n");
         Unreal::Hook::RegisterProcessConsoleExecGlobalPreCallback(
                 [](Unreal::UObject* context, const Unreal::TCHAR* cmd, Unreal::FOutputDevice& ar, Unreal::UObject* executor) -> std::pair<bool, bool> {
                     return TRY([&] {
@@ -7291,8 +7311,10 @@ Overloads:
                         return return_value;
                     });
                 });
+        fprintf(stderr, "[Lawless] LUA_ON_START PROCESS_CONSOLE_EXEC B: after callback registration group\n");
 
         // RegisterConsoleCommandHandler
+        fprintf(stderr, "[Lawless] LUA_ON_START CONSOLE_COMMAND A: before hook registration group\n");
         Unreal::Hook::RegisterProcessConsoleExecCallback([](Unreal::UObject* context, const Unreal::TCHAR* cmd, Unreal::FOutputDevice& ar, Unreal::UObject* executor) -> bool {
             (void)executor;
 
@@ -7397,7 +7419,9 @@ Overloads:
                 return false;
             });
         });
+        fprintf(stderr, "[Lawless] LUA_ON_START CONSOLE_COMMAND B: after hook registration group\n");
 
+        fprintf(stderr, "[Lawless] LUA_ON_START SCRIPT_HOOK A: before hook registration group\n");
         if (Unreal::UObject::ProcessLocalScriptFunctionInternal.is_ready() && Unreal::Version::IsAtLeast(4, 22))
         {
             Output::send(STR("Enabling custom events\n"));
@@ -7408,6 +7432,7 @@ Overloads:
             Output::send(STR("Enabling custom events\n"));
             Unreal::Hook::RegisterProcessInternalPostCallback(script_hook, {false, false, STR("UE4SS"), STR("LuaModImplScriptHook")});
         }
+        fprintf(stderr, "[Lawless] LUA_ON_START SCRIPT_HOOK B: after hook registration group\n");
     }
 
     auto LuaMod::update_async() -> void
