@@ -680,36 +680,83 @@ namespace RC::Unreal::UObjectGlobals
         GUOBJECTARRAY_PROFILE_ITER_END()
     }
 
-    static auto ForEachUObject_Chunked(const ForEachUObjectCallback& Callable) -> void
+  static auto ForEachUObject_Chunked(const ForEachUObjectCallback& Callable) -> void
+{
+    GUOBJECTARRAY_PROFILE_ITER_BEGIN()
+
+    if (!GUObjectArray)
     {
-        GUOBJECTARRAY_PROFILE_ITER_BEGIN()
-        if (!GUObjectArray)
-        {
-            return;
-        }
-
-        LoopAction Action{};
-
-        const auto& ObjObjects = GUObjectArray->GetObjObjects();
-        const auto NumChunks = ObjObjects.GetNumChunks();
-        static const auto ItemSize = FUObjectItem::UEP_TotalSize();
-
-        for (int32_t ChunkIndex = 0; ChunkIndex < NumChunks; ++ChunkIndex)
-        {
-            for (int32_t ItemIndex = 0; ItemIndex < TUObjectArray::NumElementsPerChunk; ++ItemIndex)
-            {
-                const auto& ChunksPtr = ObjObjects.GetObjects();
-                const auto ObjectItem = std::bit_cast<FUObjectItem*>(&std::bit_cast<uint8_t*>(ChunksPtr[ChunkIndex])[ItemIndex * ItemSize]);
-                const auto Object = ObjectItem->GetUObject();
-                if (ObjectItem->IsUnreachable() || !Object) { continue; }
-                GUOBJECTARRAY_PROFILE_ITER_COUNT()
-                Action = Callable(Object, ChunkIndex, ItemIndex);
-                if (Action == LoopAction::Break) { break; }
-            }
-            if (Action == LoopAction::Break) { break; }
-        }
-        GUOBJECTARRAY_PROFILE_ITER_END()
+        return;
     }
+
+    LoopAction Action{};
+
+    const auto& ObjObjects = GUObjectArray->GetObjObjects();
+    const auto NumElements = ObjObjects.GetNumElements();
+    const auto NumChunks = ObjObjects.GetNumChunks();
+    const auto& ChunksPtr = ObjObjects.GetObjects();
+
+    static const auto ItemSize = FUObjectItem::UEP_TotalSize();
+
+    if (!ChunksPtr || NumElements <= 0 || NumChunks <= 0)
+    {
+        return;
+    }
+
+    for (int32_t ChunkIndex = 0; ChunkIndex < NumChunks; ++ChunkIndex)
+    {
+        if (!ChunksPtr[ChunkIndex])
+        {
+            continue;
+        }
+
+        for (int32_t ItemIndex = 0;
+             ItemIndex < TUObjectArray::NumElementsPerChunk;
+             ++ItemIndex)
+        {
+            const int32_t GlobalIndex =
+                (ChunkIndex * TUObjectArray::NumElementsPerChunk) + ItemIndex;
+
+            // Do not read unused positions in the final chunk.
+            if (GlobalIndex >= NumElements)
+            {
+                break;
+            }
+
+            const auto ObjectItem = std::bit_cast<FUObjectItem*>(
+                &std::bit_cast<uint8_t*>(ChunksPtr[ChunkIndex])[ItemIndex * ItemSize]
+            );
+
+            if (!ObjectItem)
+            {
+                continue;
+            }
+
+            const auto Object = ObjectItem->GetUObject();
+
+            if (!Object || ObjectItem->IsUnreachable())
+            {
+                continue;
+            }
+
+            GUOBJECTARRAY_PROFILE_ITER_COUNT()
+
+            Action = Callable(Object, ChunkIndex, ItemIndex);
+
+            if (Action == LoopAction::Break)
+            {
+                break;
+            }
+        }
+
+        if (Action == LoopAction::Break)
+        {
+            break;
+        }
+    }
+
+    GUOBJECTARRAY_PROFILE_ITER_END()
+}
 
     static auto ForEachUObject_NonChunkedInRange(int32_t Start, int32_t End, const ForEachUObjectCallback& Callable) -> void
     {
