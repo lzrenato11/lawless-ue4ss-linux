@@ -699,8 +699,20 @@ namespace RC
                 fprintf(stderr, "[UE4SS] Linux: full mode enabled (MemberVariableLayout.ini + FName constructor resolved).\n");
                 Output::send(STR("Unreal Engine modules ({}):\n"), SigScannerStaticData::m_is_modular ? STR("modular") : STR("non-modular"));
 
-                TRY([&] { fire_unreal_init_for_cpp_mods(); });
-                TRY([&] { setup_unreal_properties(); });
+                fprintf(stderr, "[Lawless] STEP A: before fire_unreal_init_for_cpp_mods\n");
+                
+                TRY([&] {
+                    fire_unreal_init_for_cpp_mods();
+                });
+                
+                fprintf(stderr, "[Lawless] STEP B: after fire_unreal_init_for_cpp_mods\n");
+                fprintf(stderr, "[Lawless] STEP C: before setup_unreal_properties\n");
+                
+                TRY([&] {
+                    setup_unreal_properties();
+                });
+                
+                fprintf(stderr, "[Lawless] STEP D: after setup_unreal_properties\n");
 
                 UE4SS_DBG("[UE4SS] Linux: full mode post-init done, starting event loop.\n");
                 fprintf(stderr, "[UE4SS] Linux: full mode post-init done, starting event loop.\n");
