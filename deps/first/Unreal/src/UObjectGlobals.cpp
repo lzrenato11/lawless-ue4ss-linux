@@ -477,16 +477,14 @@ namespace RC::Unreal::UObjectGlobals
     FName ResolvedName(ClassName, EFindName::FNAME_Find);
 
     Output::send<LogLevel::Verbose>(
-        STR("[Lawless] FName diagnostic: ComparisonIndex={}, Number={}\n"),
-        ResolvedName.GetComparisonIndex(),
-        ResolvedName.GetNumber()
-    );
+    STR("[Lawless] FName resolved successfully.\n")
+);
 
     if (ResolvedName == NAME_None)
     {
         Output::send<LogLevel::Warning>(
-            STR("[Lawless] FName diagnostic failed: requested name was not resolved.\n")
-        );
+    STR("[Lawless] FName not found.\n")
+);
 
         return nullptr;
     }
