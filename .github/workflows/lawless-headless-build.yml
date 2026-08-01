@@ -1,0 +1,100 @@
+name: Lawless Headless Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux-headless:
+    name: Build UE4SS Linux Headless
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake \
+            ninja-build \
+            pkg-config \
+            gcc \
+            g++ \
+            git
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          components: rustfmt
+
+      - name: Show tool versions
+        run: |
+          gcc --version
+          g++ --version
+          cmake --version
+          ninja --version
+          cargo --version
+          rustc --version
+
+      - name: Configure headless build
+        run: |
+          cmake -B build_lawless \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Game__Dev__Linux64 \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DUE4SS_GUI_ENABLED=OFF \
+            -DUE4SS_INPUT_ENABLED=OFF \
+            -DUE4SS_PROFILERS=OFF \
+            -DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE \
+            -Wno-dev 2>&1 | tee cmake_configure.log
+
+      - name: Build UE4SS
+        run: |
+          cmake --build build_lawless \
+            --target UE4SS \
+            --verbose
+
+      - name: Locate resulting library
+        run: |
+          echo "Generated libraries:"
+          find build_lawless -type f -name 'libUE4SS.so' -print
+
+          LIB_PATH="$(find build_lawless -type f -name 'libUE4SS.so' | head -n 1)"
+
+          if [ -z "$LIB_PATH" ]; then
+            echo "ERROR: libUE4SS.so was not generated."
+            exit 1
+          fi
+
+          mkdir -p lawless_artifact
+          cp "$LIB_PATH" lawless_artifact/libUE4SS.so
+
+          file lawless_artifact/libUE4SS.so
+          ldd lawless_artifact/libUE4SS.so || true
+          sha256sum lawless_artifact/libUE4SS.so \
+            > lawless_artifact/sha256.txt
+
+      - name: Upload configure log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lawless-configure-log
+          path: cmake_configure.log
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload headless library
+        uses: actions/upload-artifact@v4
+        with:
+          name: lawless-ue4ss-linux-headless
+          path: lawless_artifact/
+          retention-days: 30
+          if-no-files-found: error
