@@ -471,10 +471,31 @@ namespace RC::Unreal::UObjectGlobals
         return ObjectFound;
     }
 
-    auto FindFirstOf(const CharType* ClassName) -> UObject*
+   auto FindFirstOf(const CharType* ClassName) -> UObject*
+{
+#if defined(__linux__)
+    FName ResolvedName(ClassName, EFindName::FNAME_Find);
+
+    Output::send<LogLevel::Verbose>(
+        STR("[Lawless] FName diagnostic: ComparisonIndex={}, Number={}\n"),
+        ResolvedName.GetComparisonIndex(),
+        ResolvedName.GetNumber()
+    );
+
+    if (ResolvedName == NAME_None)
     {
-        return FindFirstOf(FName(ClassName));
+        Output::send<LogLevel::Warning>(
+            STR("[Lawless] FName diagnostic failed: requested name was not resolved.\n")
+        );
+
+        return nullptr;
     }
+
+    return FindFirstOf(ResolvedName);
+#else
+    return FindFirstOf(FName(ClassName));
+#endif
+}
 
     auto FindFirstOf(StringViewType ClassName) -> UObject*
     {
