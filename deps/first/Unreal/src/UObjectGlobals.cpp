@@ -442,6 +442,10 @@ namespace RC::Unreal::UObjectGlobals
 
         UObjectGlobals::ForEachUObject([&](UObject* Object, [[maybe_unused]]int32_t ChunkIndex, [[maybe_unused]]int32_t ObjectIndex) {
             UClass* Class = Object->GetClassPrivate();
+            if (!Class)
+{
+    return LoopAction::Continue;
+}
 
             if (Class->GetNamePrivate().Equals(ClassName) && IsValidObjectForFindXOf(Object))
             {
