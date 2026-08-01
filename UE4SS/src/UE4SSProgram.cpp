@@ -4146,7 +4146,10 @@ namespace RC
         {
             if (auto cpp_mod = dynamic_cast<CppMod*>(mod.get()); cpp_mod)
             {
+                auto mod_name = to_string(cpp_mod->get_name());
+                fprintf(stderr, "[Lawless] START_CPP E: before fire_on_cpp_mods_loaded callback for mod '%s'\n", mod_name.c_str());
                 cpp_mod->fire_on_cpp_mods_loaded();
+                fprintf(stderr, "[Lawless] START_CPP F: after fire_on_cpp_mods_loaded callback for mod '%s'\n", mod_name.c_str());
             }
         }
     }
@@ -4382,8 +4385,11 @@ namespace RC
 
     auto UE4SSProgram::start_cpp_mods(IsInitialStartup is_initial_startup) -> void
     {
+        fprintf(stderr, "[Lawless] START_CPP A: entered start_cpp_mods\n");
         ProfilerScope();
+        fprintf(stderr, "[Lawless] START_CPP B: before start_mods<CppMod>\n");
         auto error_message = start_mods<CppMod>();
+        fprintf(stderr, "[Lawless] START_CPP C: after start_mods<CppMod>\n");
         if (!error_message.empty())
         {
             set_error(error_message.c_str());
@@ -4398,7 +4404,9 @@ namespace RC
             fire_ui_init_for_cpp_mods();
         }
 #endif
+        fprintf(stderr, "[Lawless] START_CPP D: before fire_on_cpp_mods_loaded_for_cpp_mods\n");
         fire_on_cpp_mods_loaded_for_cpp_mods();
+        fprintf(stderr, "[Lawless] START_CPP G: leaving start_cpp_mods\n");
     }
 
     auto UE4SSProgram::uninstall_mods() -> void
